@@ -1,8 +1,8 @@
 # Fork 说明（ReBSB 自用改动版）
 
-> 本仓库是 [BilibiliSponsorBlock/plugin](https://github.com/BilibiliSponsorBlock/plugin) v0.25.0 的 fork，遵循 GPL-3.0 协议（见 LICENSE）。上游代码版权归原作者与贡献者所有。
+> 本仓库是 [BilibiliSponsorBlock/plugin](https://github.com/BilibiliSponsorBlock/plugin) v0.25.1 的 fork，遵循 GPL-3.0 协议（见 LICENSE）。上游代码版权归原作者与贡献者所有。
 
-与上游 v0.25.0 相比，本 fork 只改了以下三处：
+与上游 v0.25.1 相比，本 fork 只改了以下三处：
 
 1. **自家服务器作为备用镜像**：全新安装默认把 `https://198918.xyz/bsb` 加进备用服务器列表（`src/config.ts` 默认 `serverPreferences.added` 与 `src/config/officialServers.ts` 全新默认分支）。默认主服务器不变，仍是官方清单第一位 `https://bsb.prts.cc`；自家服务器仅作镜像，不会被官方 OTA 清单覆盖。
 2. **兼容无 cid 的老片段**：`src/content/segmentSubmission.ts` 的片段过滤改为 `segment.cid === cid || !segment.cid`。自家服务器里从旧库迁移来的片段 cid 为空字符串，严格过滤会把它们丢掉；无 cid 的片段按整条视频接受，带 cid 的仍严格匹配。
@@ -10,8 +10,8 @@
 
 ## 安装
 
-- Chrome / Edge：下载 `BilibiliSponsorBlock-chrome-0.25.0-rebsb.zip`，解压后在 `chrome://extensions` 开启开发者模式，用“加载已解压的扩展程序”选中解压目录。**装之前请先删掉旧版插件**，否则浏览器里旧版存着的手动服务器设置会盖掉新版默认。
-- Firefox：下载 `BilibiliSponsorBlock-firefox-0.25.0-rebsb.zip`，在 `about:addons` 用“从文件安装附加组件”安装；同样先删旧版。
+- Chrome / Edge：下载 `BilibiliSponsorBlock-chrome-0.25.1-rebsb.zip`，解压后在 `chrome://extensions` 开启开发者模式，用“加载已解压的扩展程序”选中解压目录。**装之前请先删掉旧版插件**，否则浏览器里旧版存着的手动服务器设置会盖掉新版默认。
+- Firefox：下载 `BilibiliSponsorBlock-firefox-0.25.1-rebsb.zip`，在 `about:addons` 用“从文件安装附加组件”安装；同样先删旧版。
 
 ## 自行编译
 
@@ -21,6 +21,7 @@ npm ci
 npm run build:chrome    # dist/ 为 Chrome（MV3）版
 npm run build:firefox   # dist/ 为 Firefox（MV2）版
 ```
+
 
 ---
 
@@ -89,7 +90,7 @@ npm run build:firefox   # dist/ 为 Firefox（MV2）版
 | --- | --- | --- |
 | **Chrome / Chromium 系** | 102+ | 前往 [Chrome Web Store](https://chromewebstore.google.com/detail/bpheenkkpfbnibpaigfbpgpdgegicnlk) |
 | **Microsoft Edge** | 102+ | 前往 [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/cijfppphclkccmodoeibogbfdmheojae) |
-| **Firefox** | 桌面端 140+ / Android 142+ | AMO 商店审核中；过渡期间请从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 下载 `FirefoxExtension.zip`，在 `about:debugging` 中临时加载 |
+| **Firefox** | 桌面端 140+ / Android 142+ | 前往 [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/biliflashdrop/)，或从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 下载经 Mozilla 签名的 `FirefoxExtension.xpi` 直接安装 |
 | **Safari（实验性）** | macOS | 从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 下载 `Safari-macOS-universal.dmg` |
 
 <details>

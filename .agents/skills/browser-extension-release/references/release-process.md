@@ -134,10 +134,14 @@ echo "bump=$bump_commit tag=$tag_commit"
 发布 Release 会触发 `.github/workflows/release.yml` 的 `Upload Release Build`，该 workflow 应上传：
 
 ```text
-ChromeExtension.zip
-FirefoxExtension.zip
-EdgeExtension.zip
-SafariExtension.zip
+ChromeExtension.crx
+Safari-macOS-universal.dmg
+```
+
+Firefox 只发布 `FirefoxExtension.xpi`（AMO 签名版），它不在此 workflow 产生：它由 `publish-stores.yml` 的 Firefox job 在 AMO 审核通过后附加；若当时尚未通过，之后手动运行 `firefox-xpi.yml`（Attach Firefox XPI）：
+
+```bash
+gh workflow run firefox-xpi.yml -f tag=vX.Y.Z -f wait_minutes=0
 ```
 
 等待 workflow：
