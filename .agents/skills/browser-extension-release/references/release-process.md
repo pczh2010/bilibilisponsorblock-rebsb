@@ -134,7 +134,7 @@ echo "bump=$bump_commit tag=$tag_commit"
 发布 Release 会触发 `.github/workflows/release.yml` 的 `Upload Release Build`，该 workflow 应上传：
 
 ```text
-ChromeExtension.crx
+ChromeExtension.zip
 Safari-macOS-universal.dmg
 ```
 

@@ -12,6 +12,7 @@ import PopupFooter from "./PopupFooter";
 import { MessageHandler } from "./PopupMessageHandler";
 import { PortVideoSection } from "./PortVideoSection";
 import SubmitBox from "./SubmitBox";
+import WrappedBanner from "./WrappedBanner";
 import UserWork from "./UserWork";
 import VideoInfo from "./VideoInfo/VideoInfo";
 
@@ -351,6 +352,8 @@ function app() {
 
                 <ExtensionUpdate compact />
 
+                {!Config.config.cleanPopup && <WrappedBanner />}
+
                 {Config.config.testingServer && (
                     <div
                         id="sbBetaServerWarning"
@@ -389,11 +392,13 @@ function app() {
                 {/* <!-- Submit box --> */}
                 {!Config.config.cleanPopup && (
                     <>
-                        <SubmitBox
-                            ref={submitBoxRef}
-                            sendTabMessage={sendTabMessage}
-                            sendTabMessageAsync={sendTabMessageAsync}
-                        />
+                        {!Config.config.hideSegmentCreationInPopup && (
+                            <SubmitBox
+                                ref={submitBoxRef}
+                                sendTabMessage={sendTabMessage}
+                                sendTabMessageAsync={sendTabMessageAsync}
+                            />
+                        )}
 
                         <UserWork messageApi={messageApi} copyToClipboard={copyToClipboard} />
 
