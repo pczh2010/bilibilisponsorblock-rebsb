@@ -1,28 +1,50 @@
 import Config from "../../config";
 import { isCategoryEnabled } from "../../config/categoryConfig";
 import { getCategoryRecordKey, pickPreferredFullVideoCategory } from "../../config/categoryGroups";
+import { VIDEO_LABEL_BATCH_ENDPOINT_PATH } from "../../config/serverConfig";
 import { BVID, Category, NewVideoID } from "../../types";
-import { getVideoIDHash } from "../../utils/hash";
 import { parseBvidAndCidFromVideoId } from "../../utils/videoIdUtils";
 import { callAPI } from "../background-request-proxy";
-import { LabelBlock } from "../type/requestType";
+import { LabelBlock, VideoLabelBatchResponse } from "../type/requestType";
 import { videoLabelCache } from "./backgroundCache";
 
-async function fetchLabelBlock(prefix: string, skipServerCache: boolean): Promise<LabelBlock | null> {
-    const response = await callAPI("GET", `/api/videoLabels/${prefix}`, {}, skipServerCache);
+const VIDEO_LABEL_BATCH_LIMIT = 100;
 
+function isEnabledLabel(category: Category | null): boolean {
+    if (!category) return false;
+    const selection = Config?.config?.categorySelections?.find(
+        (entry) => entry.name === getCategoryRecordKey(category)
+    );
+    return isCategoryEnabled(selection);
+}
+
+/**
+ * 通过 POST /api/videoLabels/batch 拉取一批视频的整片标签。
+ * 返回 null 表示请求失败，避免用空结果污染缓存。
+ */
+async function fetchVideoLabelsBatch(bvIds: BVID[], skipServerCache: boolean): Promise<LabelBlock | null> {
+    const response = await callAPI(
+        "POST",
+        VIDEO_LABEL_BATCH_ENDPOINT_PATH,
+        { videoIDs: bvIds },
+        skipServerCache
+    );
     if (!response.ok || response.status !== 200) return null;
 
-    const data = JSON.parse(response.responseText) as Array<{ videoID: BVID; segments: Array<{ category: Category }> }>;
+    let data: VideoLabelBatchResponse;
+    try {
+        data = JSON.parse(response.responseText) as VideoLabelBatchResponse;
+    } catch {
+        return null;
+    }
+    if (!Array.isArray(data)) return null;
 
-    // 同一视频可能返回多条整片标签（每条一个），先按视频聚合，再按显示优先级挑一个：
-    // 组内标签（AIGC 内容）让位给其它整片标签。
-    const categoriesByVideo = new Map<string, string[]>();
-    for (const video of data || []) {
+    const categoriesByVideo = new Map<BVID, string[]>();
+    for (const video of data) {
         if (!video?.videoID) continue;
         const categories = categoriesByVideo.get(video.videoID) ?? [];
         for (const segment of video.segments ?? []) {
-            if (segment?.category) categories.push(segment.category);
+            if (typeof segment?.category === "string" && segment.category) categories.push(segment.category);
         }
         categoriesByVideo.set(video.videoID, categories);
     }
@@ -30,35 +52,54 @@ async function fetchLabelBlock(prefix: string, skipServerCache: boolean): Promis
     const block: LabelBlock = {};
     for (const [videoID, categories] of categoriesByVideo) {
         const preferred = pickPreferredFullVideoCategory(categories);
-        if (preferred) block[videoID as BVID] = preferred as Category;
+        block[videoID] = preferred ? (preferred as Category) : null;
     }
     return block;
 }
 
-async function getOrFetchLabelBlock(prefix: string, refreshCache: boolean): Promise<LabelBlock> {
-    const cached = await videoLabelCache.get(prefix, true);
-    if (cached && !refreshCache) return cached;
-
-    const block = await fetchLabelBlock(prefix, refreshCache);
-    if (block) {
-        await videoLabelCache.set(prefix, block);
-        return block;
+/**
+ * 批量查询整片标签：命中本地缓存的视频不再请求，未命中的按 100 个一组走 batch 接口。
+ */
+export async function getVideoLabelsBackground(bvIds: BVID[], refreshCache: boolean): Promise<LabelBlock> {
+    const uniqueBvIds: BVID[] = [];
+    const seen = new Set<string>();
+    for (const bvId of bvIds) {
+        if (bvId && !seen.has(bvId)) {
+            seen.add(bvId);
+            uniqueBvIds.push(bvId);
+        }
     }
-    return {} as LabelBlock;
+    if (uniqueBvIds.length === 0) return {} as LabelBlock;
+
+    const result: LabelBlock = {};
+    const toFetch: BVID[] = [];
+    for (const bvId of uniqueBvIds) {
+        const cached = refreshCache ? undefined : await videoLabelCache.get(bvId, true);
+        if (cached !== undefined) {
+            result[bvId] = isEnabledLabel(cached) ? cached : null;
+            continue;
+        }
+        toFetch.push(bvId);
+    }
+
+    for (let start = 0; start < toFetch.length; start += VIDEO_LABEL_BATCH_LIMIT) {
+        const chunk = toFetch.slice(start, start + VIDEO_LABEL_BATCH_LIMIT);
+        const fetched = await fetchVideoLabelsBatch(chunk, refreshCache);
+        for (const bvId of chunk) {
+            const category = fetched?.[bvId] ?? null;
+            result[bvId] = isEnabledLabel(category) ? category : null;
+            if (fetched) await videoLabelCache.set(bvId, category);
+        }
+    }
+
+    return result;
 }
 
+/** 单视频查询入口，复用批量实现。 */
 export async function getVideoLabelBackground(videoID: NewVideoID, refreshCache: boolean): Promise<Category | null> {
     const { bvId } = parseBvidAndCidFromVideoId(videoID);
     if (!bvId) return null;
 
-    const prefix = (await getVideoIDHash(bvId)).slice(0, 4);
-    const block = await getOrFetchLabelBlock(prefix, refreshCache);
-    const category = block?.[bvId];
-    if (!category) return null;
-
-    // 组内子项（如 aigc_voiceover）与组键共用启用状态
-    const selection = Config?.config?.categorySelections?.find(
-        (entry) => entry.name === getCategoryRecordKey(category)
-    );
-    return isCategoryEnabled(selection) ? category : null;
+    const block = await getVideoLabelsBackground([bvId], refreshCache);
+    return block[bvId] ?? null;
 }

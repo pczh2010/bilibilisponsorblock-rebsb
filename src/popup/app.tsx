@@ -1,15 +1,16 @@
-import { ConfigProvider, message, theme } from "antd";
 import * as React from "react";
 import ExtensionUpdate from "../components/ExtensionUpdate";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
 import { getEffectiveServers } from "../config/serverPreferences";
 import { IsChannelWhitelistedResponse, IsInfoFoundMessageResponse, Message, PageLogsResponse, PopupMessage } from "../messageTypes";
+import { setMessageNotice } from "../render/MessageNotice";
 import { NewVideoID, PortVideo, SponsorTime } from "../types";
 import { waitFor } from "../utils/index";
 import ControlMenu from "./ControlMenu";
 import PopupFooter from "./PopupFooter";
 import { MessageHandler } from "./PopupMessageHandler";
+import { popupMessageApi } from "./popupMessage";
 import { PortVideoSection } from "./PortVideoSection";
 import SubmitBox from "./SubmitBox";
 import WrappedBanner from "./WrappedBanner";
@@ -54,23 +55,76 @@ function app() {
     const portVideoRef = React.createRef<PortVideoSection>();
     const submitBoxRef = React.createRef<SubmitBox>();
 
-    const [darkMode, setDarkMode] = React.useState<boolean>(() => Config.config?.darkMode ?? true);
-    const [messageApi, messageContextHolder] = message.useMessage();
-
     React.useEffect(() => {
-        document.documentElement.dataset.theme = darkMode ? "dark" : "light";
-    }, [darkMode]);
-
-    React.useEffect(() => {
+        const applyTheme = (isDark: boolean) => {
+            document.documentElement.dataset.theme = isDark ? "dark" : "light";
+            void setMessageNotice(isDark);
+        };
+        applyTheme(Config.config?.darkMode ?? true);
         const onDarkModeChange = (changes: StorageChangesObject) => {
             if ("darkMode" in changes) {
-                setDarkMode(Boolean(changes.darkMode.newValue));
+                applyTheme(Boolean(changes.darkMode.newValue));
             }
         };
         Config.configSyncListeners.push(onDarkModeChange);
         return () => {
             const index = Config.configSyncListeners.indexOf(onDarkModeChange);
             if (index >= 0) Config.configSyncListeners.splice(index, 1);
+        };
+    }, []);
+
+    React.useEffect(() => {
+        if (window === window.top) return undefined;
+
+        const root = document.documentElement;
+        const body = document.body;
+        const appRoot = document.getElementById("app");
+        let scheduledFrame: number | null = null;
+        let lastHeight: number | null = null;
+        let lastTheme: "dark" | "light" | null = null;
+
+        const sendSize = () => {
+            scheduledFrame = null;
+            const height = Math.max(
+                root.scrollHeight,
+                body.scrollHeight,
+                body.offsetHeight,
+                appRoot?.scrollHeight ?? 0
+            );
+            const theme: "dark" | "light" = root.dataset.theme === "light" ? "light" : "dark";
+            if (height === lastHeight && theme === lastTheme) return;
+
+            lastHeight = height;
+            lastTheme = theme;
+            window.parent.postMessage({ type: "SB_POPUP_RESIZE", height, theme }, "*");
+        };
+
+        const scheduleSize = () => {
+            if (scheduledFrame === null) scheduledFrame = window.requestAnimationFrame(sendSize);
+        };
+
+        const resizeObserver = new ResizeObserver(scheduleSize);
+        resizeObserver.observe(root);
+        resizeObserver.observe(body);
+        if (appRoot) resizeObserver.observe(appRoot);
+
+        const mutationObserver = new MutationObserver(scheduleSize);
+        mutationObserver.observe(appRoot ?? body, {
+            childList: true,
+            subtree: true,
+        });
+        mutationObserver.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+
+        window.addEventListener("load", scheduleSize);
+        window.addEventListener("resize", scheduleSize);
+        scheduleSize();
+
+        return () => {
+            resizeObserver.disconnect();
+            mutationObserver.disconnect();
+            window.removeEventListener("load", scheduleSize);
+            window.removeEventListener("resize", scheduleSize);
+            if (scheduledFrame !== null) window.cancelAnimationFrame(scheduledFrame);
         };
     }, []);
 
@@ -112,10 +166,6 @@ function app() {
     }
 
     getSegmentsFromContentScript(false);
-
-    if (!Config.configSyncListeners.includes(contentConfigUpdateListener)) {
-        Config.configSyncListeners.push(contentConfigUpdateListener);
-    }
 
     setupComPort();
 
@@ -242,7 +292,7 @@ function app() {
     async function copyPageLogs(): Promise<void> {
         const response = (await sendTabMessageAsync({ message: "getLogs" })) as PageLogsResponse;
         if (!response?.page) {
-            messageApi.error(chrome.i18n.getMessage("copyPageLogsFailed"));
+            popupMessageApi.error(chrome.i18n.getMessage("copyPageLogsFailed"));
             return;
         }
 
@@ -256,7 +306,7 @@ function app() {
         };
 
         copyToClipboard(JSON.stringify(exportPayload, null, 2));
-        messageApi.success(chrome.i18n.getMessage("copyPageLogsSuccess"));
+        popupMessageApi.success(chrome.i18n.getMessage("copyPageLogsSuccess"));
     }
 
     function sendTabMessage(data: Message, callback?) {
@@ -273,17 +323,6 @@ function app() {
 
     function sendTabMessageAsync(data: Message): Promise<unknown> {
         return new Promise((resolve) => sendTabMessage(data, (response) => resolve(response)));
-    }
-
-    // TODO: the method is never triggered. Because the listener is not listening changes of child properties.
-    function contentConfigUpdateListener(changes: StorageChangesObject) {
-        for (const key in changes) {
-            switch (key) {
-                case "unsubmittedSegments":
-                    updateUnsubmittedSegments();
-                    break;
-            }
-        }
     }
 
     function setupComPort(): void {
@@ -315,98 +354,93 @@ function app() {
     }
 
     return (
-        <ConfigProvider
-            theme={{
-                algorithm: darkMode ? theme.darkAlgorithm : theme.defaultAlgorithm,
-                token: {
-                    colorPrimary: darkMode ? "#fb7299" : "#e85382",
-                    borderRadius: 8,
-                },
-            }}
-        >
-            {messageContextHolder}
-            <div id="sponsorblockPopup" className="sponsorBlockPageBody sb-preload">
-                <button
-                    title={chrome.i18n.getMessage("closePopup")}
-                    className={"sbCloseButton" + (isEmbed ? "" : " hidden")}
-                    onClick={() => sendTabMessage({ message: "closePopup" })}
+        <div id="sponsorblockPopup" className="sponsorBlockPageBody sb-preload">
+            {(isEmbed || !Config.config.cleanPopup) && (
+                <header className="sbPopupLogo">
+                    {!Config.config.cleanPopup && (
+                        <>
+                            <div className="sbPopupBrand">
+                                <img
+                                    src="icons/IconSponsorBlocker.svg"
+                                    alt="SponsorBlock"
+                                    width="26"
+                                    height="26"
+                                    id="sponsorBlockPopupLogo"
+                                />
+                                <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>
+                            </div>
+                            <span className="sbPopupVersion">v{chrome.runtime.getManifest().version}</span>
+                        </>
+                    )}
+                    {isEmbed && (
+                        <button
+                            type="button"
+                            title={chrome.i18n.getMessage("closePopup")}
+                            aria-label={chrome.i18n.getMessage("closePopup")}
+                            className="sbCloseButton"
+                            onClick={() => sendTabMessage({ message: "closePopup" })}
+                        >
+                            <img src="icons/close.png" width="15" height="15" alt="" />
+                        </button>
+                    )}
+                </header>
+            )}
+
+            <ExtensionUpdate compact />
+
+            {!Config.config.cleanPopup && <WrappedBanner />}
+
+            {Config.config.testingServer && (
+                <div
+                    id="sbBetaServerWarning"
+                    title={chrome.i18n.getMessage("openOptionsPage")}
+                    onClick={() => openOptionsAt("advanced")}
                 >
-                    <img src="icons/close.png" width="15" height="15" alt="Close icon" />
-                </button>
+                    {chrome.i18n.getMessage("betaServerWarning")}
+                </div>
+            )}
 
-                {!Config.config.cleanPopup && (
-                    <header className={"sbPopupLogo"}>
-                        <div className="sbPopupBrand">
-                            <img
-                                src="icons/IconSponsorBlocker.svg"
-                                alt="SponsorBlock"
-                                width="26"
-                                height="26"
-                                id="sponsorBlockPopupLogo"
-                            />
-                            <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>
-                        </div>
-                        <span className="sbPopupVersion">v{chrome.runtime.getManifest().version}</span>
-                    </header>
-                )}
+            {!Config.config.testingServer && <NoServerWarning openOptionsAt={openOptionsAt} />}
 
-                <ExtensionUpdate compact />
+            <VideoInfo
+                ref={videoInfoRef}
+                messageApi={popupMessageApi}
+                sendTabMessage={sendTabMessage}
+                sendTabMessageAsync={sendTabMessageAsync}
+                copyToClipboard={copyToClipboard}
+            />
 
-                {!Config.config.cleanPopup && <WrappedBanner />}
+            <ControlMenu
+                ref={controlMenuRef}
+                messageApi={popupMessageApi}
+                openOptionsAt={openOptionsAt}
+                sendTabMessage={sendTabMessage}
+                sendTabMessageAsync={sendTabMessageAsync}
+            />
 
-                {Config.config.testingServer && (
-                    <div
-                        id="sbBetaServerWarning"
-                        title={chrome.i18n.getMessage("openOptionsPage")}
-                        onClick={() => openOptionsAt("advanced")}
-                    >
-                        {chrome.i18n.getMessage("betaServerWarning")}
-                    </div>
-                )}
+            <PortVideoSection
+                ref={portVideoRef}
+                messageApi={popupMessageApi}
+                sendTabMessage={sendTabMessage}
+                sendTabMessageAsync={sendTabMessageAsync}
+            />
 
-                {!Config.config.testingServer && <NoServerWarning openOptionsAt={openOptionsAt} />}
+            {/* <!-- Submit box --> */}
+            {!Config.config.cleanPopup && (
+                <>
+                    {!Config.config.hideSegmentCreationInPopup && (
+                        <SubmitBox
+                            ref={submitBoxRef}
+                            sendTabMessage={sendTabMessage}
+                        />
+                    )}
 
-                <VideoInfo
-                    ref={videoInfoRef}
-                    messageApi={messageApi}
-                    sendTabMessage={sendTabMessage}
-                    sendTabMessageAsync={sendTabMessageAsync}
-                    copyToClipboard={copyToClipboard}
-                />
+                    <UserWork messageApi={popupMessageApi} copyToClipboard={copyToClipboard} />
 
-                <ControlMenu
-                    ref={controlMenuRef}
-                    messageApi={messageApi}
-                    openOptionsAt={openOptionsAt}
-                    sendTabMessage={sendTabMessage}
-                    sendTabMessageAsync={sendTabMessageAsync}
-                />
-
-                <PortVideoSection
-                    ref={portVideoRef}
-                    messageApi={messageApi}
-                    sendTabMessage={sendTabMessage}
-                    sendTabMessageAsync={sendTabMessageAsync}
-                />
-
-                {/* <!-- Submit box --> */}
-                {!Config.config.cleanPopup && (
-                    <>
-                        {!Config.config.hideSegmentCreationInPopup && (
-                            <SubmitBox
-                                ref={submitBoxRef}
-                                sendTabMessage={sendTabMessage}
-                                sendTabMessageAsync={sendTabMessageAsync}
-                            />
-                        )}
-
-                        <UserWork messageApi={messageApi} copyToClipboard={copyToClipboard} />
-
-                        <PopupFooter copyPageLogs={copyPageLogs} />
-                    </>
-                )}
-            </div>
-        </ConfigProvider>
+                    <PopupFooter copyPageLogs={copyPageLogs} />
+                </>
+            )}
+        </div>
     );
 }
 

@@ -31,4 +31,20 @@ export interface SegmentResponse {
     status: number;
 }
 
-export type LabelBlock = Record<BVID, Category>;
+export interface VideoLabelSegment {
+    cid: string;
+    category: Category;
+    UUID: string;
+    locked: number;
+    votes: number;
+    videoDuration: number;
+}
+
+export interface VideoLabelBatchItem {
+    videoID: BVID;
+    segments: VideoLabelSegment[];
+}
+
+export type VideoLabelBatchResponse = VideoLabelBatchItem[];
+
+export type LabelBlock = Record<BVID, Category | null>;

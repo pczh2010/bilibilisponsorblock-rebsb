@@ -1,18 +1,18 @@
-import { Spin } from "antd";
 import * as React from "react";
+import { Spin } from "../../components/ui/Spin";
 import Config from "../../config";
 import { getCategoryRecordKey } from "../../config/categoryGroups";
 import { Message, VoteResponse } from "../../messageTypes";
 import { ActionType, SegmentUUID, SponsorHideType, SponsorTime } from "../../types";
 import { shortCategoryName } from "../../utils/categoryUtils";
 import { getErrorMessage, getFormattedTime } from "../../utils/formating";
-import { MessageInstance } from "antd/es/message/interface";
+import { PopupMessageApi } from "../popupMessage";
 
 interface PopupSegmentProps {
     segment: SponsorTime;
     time: number;
 
-    messageApi: MessageInstance;
+    messageApi: PopupMessageApi;
 
     sendTabMessage: (data: Message, callback?) => void;
     sendTabMessageAsync: (data: Message) => Promise<unknown>;
@@ -22,6 +22,7 @@ interface PopupSegmentProps {
 interface PopupSegmentState {
     isVoting: boolean;
     hidden: SponsorHideType;
+    voted: 0 | 1 | null;
 }
 
 class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState> {
@@ -30,6 +31,7 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
         this.state = {
             isVoting: false,
             hidden: props.segment.hidden,
+            voted: props.segment.hidden === SponsorHideType.Downvoted ? 0 : null,
         };
     }
 
@@ -89,20 +91,53 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
     }
 
     async vote(type: number, UUID: SegmentUUID) {
+        if (this.state.isVoting) return;
+        const effectiveType = (type === 0 || type === 1) && this.state.voted === type ? 20 : type;
         this.startVoting();
-        const response = (await this.props.sendTabMessageAsync({
-            message: "submitVote",
-            type: type,
-            UUID: UUID,
-        })) as VoteResponse;
-        this.stopVoting();
+        let response: VoteResponse;
+        try {
+            response = (await this.props.sendTabMessageAsync({
+                message: "submitVote",
+                type: effectiveType,
+                UUID: UUID,
+            })) as VoteResponse;
+        } finally {
+            this.stopVoting();
+        }
 
         if (response != undefined) {
             // see if it was a success or failure
-            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
+            if (response.successType == 1) {
+                if (effectiveType === 20) {
+                    this.setState((prev) => ({
+                        voted: null,
+                        hidden:
+                            prev.hidden === SponsorHideType.Downvoted
+                                ? SponsorHideType.Visible
+                                : prev.hidden,
+                    }));
+                    this.props.messageApi.success(chrome.i18n.getMessage("voteUndone"));
+                } else if (effectiveType === 0) {
+                    this.setState({
+                        voted: 0,
+                        hidden: SponsorHideType.Downvoted,
+                    });
+                    this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                } else if (effectiveType === 1) {
+                    this.setState({
+                        voted: 1,
+                        hidden: SponsorHideType.Visible,
+                    });
+                    this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                } else {
+                    this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                }
+            } else if (response.successType == -1 && response.statusCode == 429) {
                 //success (treat rate limits as a success)
-                this.props.messageApi.success(chrome.i18n.getMessage("voted"));
-            } else if (response.successType == -1) {
+                this.props.messageApi.success(
+                    chrome.i18n.getMessage(effectiveType === 20 ? "voteUndone" : "voted")
+                );
+            } else {
                 this.props.messageApi.error(getErrorMessage(response.statusCode, response.responseText));
             }
         }
@@ -159,18 +194,22 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
                     <div className="sbVoteButtonsContainer">
                         <img
                             className="voteButton"
-                            title={chrome.i18n.getMessage("upvote")}
+                            title={chrome.i18n.getMessage(this.state.voted === 1 ? "undoVote" : "upvoteButtonInfo")}
+                            data-voted={this.state.voted === 1 ? "true" : undefined}
+                            style={this.state.voted === 1 ? { opacity: 0.55 } : undefined}
                             src="/icons/thumbs_up.svg"
-                            onClick={() => this.vote.bind(this)(1, UUID)}
+                            onClick={() => this.vote(1, UUID)}
                         ></img>
 
                         <img
                             className="voteButton"
-                            title={chrome.i18n.getMessage("downvote")}
+                            title={chrome.i18n.getMessage(this.state.voted === 0 ? "undoVote" : "reportButtonInfo")}
+                            data-voted={this.state.voted === 0 ? "true" : undefined}
+                            style={this.state.voted === 0 ? { opacity: 0.55 } : undefined}
                             src={
                                 locked && Config.config.isVip ? "icons/thumbs_down_locked.svg" : "icons/thumbs_down.svg"
                             }
-                            onClick={() => this.vote.bind(this)(0, UUID)}
+                            onClick={() => this.vote(0, UUID)}
                         ></img>
 
                         <img

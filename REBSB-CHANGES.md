@@ -1,6 +1,6 @@
-# ReBSB 0.25.2 fork — 改动记录
+# ReBSB 0.25.3 fork — 改动记录
 
-基于上游 [BilibiliSponsorBlock/plugin](https://github.com/BilibiliSponsorBlock/plugin) v0.25.2，
+基于上游 [BilibiliSponsorBlock/plugin](https://github.com/BilibiliSponsorBlock/plugin) v0.25.3，
 许可证 GPL-3.0。以下为本 fork 相对上游的全部改动：
 
 ## 1. 自家服务器作为备用镜像
@@ -25,3 +25,14 @@
 - `npm run build:chrome` / `build:firefox` 均通过，版本 0.25.2。
 - 两版 manifest 含两台服务器权限；content.js 含 `cid===p||!e.cid` 与自家镜像地址。
 - 产物各约 0.99 MB。安装前先删旧版插件。
+
+## 上游 0.25.2 → 0.25.3（2026-12-25 同步）
+- 整片标签查询改为 POST /api/videoLabels/batch 批量接口（每批最多 100 个）；
+  自建服务端已补该接口。另含撤销投票 type=20、双数据源推荐节点、
+  弹窗自适应浮层、设置页白名单卡片布局及多项修复。
+- 本 fork 三处改动原样重新套用，补丁上下文未冲突。
+
+## 构建验证（2026-12-25）
+- `npm run build:chrome` / `build:firefox` 均通过，版本 0.25.3。
+- 两版 manifest 含两台服务器权限，产物含 batch 接口与自家镜像地址。
+- 安装前先删旧版插件。

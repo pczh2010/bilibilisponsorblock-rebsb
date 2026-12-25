@@ -602,14 +602,14 @@ test("removes individual channels and clears the whitelist", async ({
     await expect(manager).toContainText("Mock Channel B");
 
     extensionPage.once("dialog", (dialog) => dialog.accept());
-    await manager.getByRole("row").filter({ hasText: "Mock Channel A" }).locator(".option-button").click();
+    await manager.locator(".whitelist-card").filter({ hasText: "Mock Channel A" }).locator(".whitelist-card-remove").click();
     await expect
         .poll(() => readSyncStorage<Array<{ id: string }>>(extensionServiceWorker, "whitelistedChannels"))
         .toEqual([{ id: "1002", name: "Mock Channel B" }]);
     await expect(manager).not.toContainText("Mock Channel A");
 
     extensionPage.once("dialog", (dialog) => dialog.accept());
-    await manager.locator(":scope > .option-button").click();
+    await manager.locator(".whitelist-toolbar .option-button").click();
     await expectSyncStorage(extensionServiceWorker, "whitelistedChannels", []);
     await expect(manager).not.toContainText("Mock Channel B");
 });
@@ -626,4 +626,165 @@ test('persists independent rule-engine resume preferences', async ({ extensionId
     await extensionPage.reload();
     await expect(extensionPage.locator('[data-rule-setting="skipResumeAction"]')).toHaveValue('manual');
     await expect(extensionPage.locator('[data-rule-setting="speedUpResumeAction"]')).toHaveValue('manual');
+});
+
+test("promotes a mirror to primary and routes subsequent requests to it", async ({
+    extensionContext,
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
+}) => {
+    const primaryAddress = `${permittedTestServerAddress}/primary`;
+    const firstMirrorAddress = `${permittedTestServerAddress}/mirror-a`;
+    const secondMirrorAddress = `${permittedTestServerAddress}/mirror-b`;
+    const configuredAddresses = [primaryAddress, firstMirrorAddress, secondMirrorAddress];
+    const requestedUserInfoAddresses: string[] = [];
+    let promotedReadyRequests = 0;
+
+    await writeSyncStorage(extensionServiceWorker, {
+        serverPreferences: {
+            migratedFrom: "0.16.0",
+            primary: primaryAddress,
+            followOfficial: false,
+            excludedIds: [],
+            added: [firstMirrorAddress, secondMirrorAddress],
+        },
+    });
+
+    for (const address of configuredAddresses) {
+        await extensionContext.route(`${address}/api/ready`, async (route) => {
+            if (address === firstMirrorAddress) promotedReadyRequests += 1;
+            await route.fulfill({ status: 200, body: "OK" });
+        });
+        await extensionContext.route(`${address}/api/userInfo**`, async (route) => {
+            requestedUserInfoAddresses.push(address);
+            await route.fulfill({
+                status: 200,
+                contentType: "application/json",
+                body: JSON.stringify({ userName: "promoted" }),
+            });
+        });
+    }
+
+    await openOptions(extensionPage, extensionId, "#advanced");
+
+    const primaryRow = extensionPage.locator("#primaryServerRow");
+    const mirrorRows = extensionPage.locator(".server-node-row");
+
+    await expect(primaryRow.locator(".server-address-input")).toHaveValue(primaryAddress);
+    await expect(primaryRow).toHaveClass(/active/);
+
+    await extensionPage.locator("#serverMirrorToggle").click();
+    await expect(mirrorRows).toHaveCount(2);
+
+    await mirrorRows
+        .filter({ hasText: firstMirrorAddress })
+        .locator('[data-server-action="promote"]')
+        .click();
+
+    await expect.poll(() => promotedReadyRequests).toBeGreaterThanOrEqual(1);
+    await expect(primaryRow.locator(".server-address-input")).toHaveValue(firstMirrorAddress);
+    await expect(primaryRow).toHaveClass(/active/);
+    await expect(primaryRow).toHaveClass(/available/);
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(62, 207, 142)");
+    await expect(primaryRow).toHaveCSS("animation-name", activeServerAnimationName);
+
+    await expect(mirrorRows).toHaveCount(2);
+    await expect(mirrorRows.filter({ hasText: firstMirrorAddress })).toHaveCount(0);
+    await expect(mirrorRows.filter({ hasText: primaryAddress })).toHaveCount(1);
+    await expect(mirrorRows.filter({ hasText: secondMirrorAddress })).toHaveCount(1);
+    await expect(extensionPage.locator(".server-node-row.active")).toHaveCount(0);
+
+    const response = await extensionPage.evaluate(
+        () =>
+            new Promise<{ status: number }>((resolve) => {
+                chrome.runtime.sendMessage(
+                    {
+                        message: "sendRequest",
+                        type: "GET",
+                        endpoint: "/api/userInfo",
+                        data: {},
+                        headers: {},
+                    },
+                    resolve
+                );
+            })
+    );
+
+    expect(response.status).toBe(200);
+    expect(requestedUserInfoAddresses).toEqual([firstMirrorAddress]);
+});
+
+test("imports /api/mirror/nodes and sorts audited mirrors ahead of community mirrors", async ({
+    extensionContext,
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
+}) => {
+    const primaryAddress = `${permittedTestServerAddress}/primary`;
+    const auditedMirrorAddress = `${permittedTestServerAddress}/z-audited`;
+    const communityMirrorAddress = `${permittedTestServerAddress}/a-community`;
+    const feedUrl = `${permittedTestServerAddress}/api/mirror/nodes`;
+
+    await writeSyncStorage(extensionServiceWorker, {
+        serverPreferences: {
+            migratedFrom: "0.16.0",
+            primary: primaryAddress,
+            followOfficial: false,
+            excludedIds: [],
+            added: [communityMirrorAddress],
+        },
+    });
+
+    await extensionContext.route(feedUrl, async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+                nodes: [
+                    { url: primaryAddress, type: "primary", name: "主站", online: true, ready: true },
+                    { url: `${permittedTestServerAddress}/offline`, type: "mirror", name: "Offline", online: false, ready: true },
+                    { url: auditedMirrorAddress, type: "mirror", name: "Audited Mirror", online: true, ready: true },
+                ],
+            }),
+        });
+    });
+
+    for (const addr of [primaryAddress, auditedMirrorAddress, communityMirrorAddress]) {
+        await extensionContext.route(`${addr}/api/ready`, async (route) => {
+            await route.fulfill({ status: 200, body: "OK" });
+        });
+    }
+
+    await openOptions(extensionPage, extensionId, "#advanced");
+
+    // Verify recommend modal opens & closes cleanly
+    await extensionPage.locator("#serverImportRecommendButton").click();
+    await expect(extensionPage.locator("#serverRecommendModal")).toBeVisible();
+    await extensionPage.locator("#serverRecommendCloseButton").click();
+    await expect(extensionPage.locator("#serverRecommendModal")).toBeHidden();
+
+    // Verify /api/mirror/nodes URL import filters offline nodes and marks audited mirrors
+    await extensionPage.locator("#serverImportInput").fill(feedUrl);
+    await extensionPage.locator("#serverImportButton").click();
+
+    const preview = extensionPage.locator("#serverImportPreview");
+    await expect(preview).toBeVisible();
+    await expect(preview.locator(".server-import-preview-item")).toHaveCount(2);
+    await expect(preview.locator(".server-node-badge.audited")).toHaveText("有审镜像");
+
+    await extensionPage.locator("#serverImportApplyButton").click();
+    await expect(preview).toBeHidden();
+
+    // Add a community mirror and check audited mirror appears before community mirror
+    await expect(extensionPage.locator("#serverMirrorToggle")).toHaveAttribute("aria-expanded", "true");
+    await extensionPage.locator(".server-new-address").fill(communityMirrorAddress);
+    await extensionPage.locator(".server-add-button").click();
+
+    const mirrorRows = extensionPage.locator(".server-node-row");
+    await expect(mirrorRows).toHaveCount(2);
+    await expect(mirrorRows.nth(0)).toHaveAttribute("data-server-address", auditedMirrorAddress);
+    await expect(mirrorRows.nth(0).locator(".server-node-badge.audited")).toHaveText("有审镜像");
+    await expect(mirrorRows.nth(1)).toHaveAttribute("data-server-address", communityMirrorAddress);
+    await expect(mirrorRows.nth(1).locator(".server-node-badge").first()).toHaveText("自定义镜像");
 });

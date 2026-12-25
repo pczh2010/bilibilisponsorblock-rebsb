@@ -8,7 +8,9 @@ export const SERVER_ROUTER_CONFIG = {
     healthCheckEndpoint: "/api/ready",
 } as const;
 
+export const VIDEO_LABEL_BATCH_ENDPOINT_PATH = "/api/videoLabels/batch";
 const HASH_REQUEST_PATTERN = /^\/api\/(skipSegments|videoLabels)\/[^/?]+(?:\?.*)?$/;
+const VIDEO_LABEL_BATCH_PATTERN = /^\/api\/videoLabels\/batch(?:\?.*)?$/;
 const RETRYABLE_READ_REQUEST_PATTERNS = [
     /^\/api\/userInfo(?:\?.*)?$/,
     /^\/api\/userStats(?:\?.*)?$/,
@@ -45,6 +47,7 @@ export function isMergeableHashRequest(type: string, endpoint: string): boolean 
 }
 
 export function isRetryableReadRequest(type: string, endpoint: string): boolean {
+    if (type === "POST" && VIDEO_LABEL_BATCH_PATTERN.test(endpoint)) return true;
     return (
         type === "GET" &&
         (HASH_REQUEST_PATTERN.test(endpoint) ||

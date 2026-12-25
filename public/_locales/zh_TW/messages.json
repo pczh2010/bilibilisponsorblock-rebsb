@@ -185,7 +185,7 @@
         "message": "片段"
     },
     "upvoteButtonInfo": {
-        "message": "給這個片段按讚"
+        "message": "確認此片段標記準確"
     },
     "reportButtonTitle": {
         "message": "回饋"
@@ -771,13 +771,13 @@
         "message": "尚未設定片段伺服器，點擊前往設定頁匯入或填寫"
     },
     "serverImportPlaceholder": {
-        "message": "貼上設定 JSON URL（推薦 https://nkbe.top/bilisponsorblock/servers.v4.json）或直接貼上位址/JSON"
+        "message": "貼上設定 JSON / API URL（如 .../api/mirror/nodes）或直接貼上位址/JSON"
     },
     "serverImportAction": {
         "message": "讀取/匯入"
     },
     "serverImportFetchRecommended": {
-        "message": "擷取 nkbe.top 推薦節點"
+        "message": "取得推薦節點"
     },
     "serverSpeedtestAction": {
         "message": "節點測速"
@@ -787,6 +787,73 @@
     },
     "serverImportApply": {
         "message": "授權並套用"
+    },
+    "serverNodeAuditedMirror": {
+        "message": "有審鏡像"
+    },
+    "serverNodeCommunityMirror": {
+        "message": "社群鏡像"
+    },
+    "serverNodeConfigured": {
+        "message": "已設定"
+    },
+    "serverRecommendModalTitle": {
+        "message": "取得推薦節點"
+    },
+    "serverRecommendModalDesc": {
+        "message": "選擇資料來源按需擷取（需授予對應網域權限），重複位址會自動去重並合併中繼資料。"
+    },
+    "serverRecommendSourceOfficial": {
+        "message": "官方審查鏡像源"
+    },
+    "serverRecommendSourceNkbe": {
+        "message": "NkBe 公眾鏡像源"
+    },
+    "serverRecommendSourceIdle": {
+        "message": "點擊擷取"
+    },
+    "serverRecommendSourceActive": {
+        "message": "已啟用 · 點擊關閉"
+    },
+    "serverRecommendSourceLoading": {
+        "message": "擷取中..."
+    },
+    "serverRecommendFetchAll": {
+        "message": "全部擷取並自動去重"
+    },
+    "serverRecommendClearAll": {
+        "message": "清空已擷取來源"
+    },
+    "serverRecommendEmpty": {
+        "message": "請點擊上方資料來源開始擷取節點清單。"
+    },
+    "serverRecommendStatsEmpty": {
+        "message": "尚未擷取節點"
+    },
+    "serverRecommendStatsSummary": {
+        "message": "共 $COUNT$ 個節點",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverRecommendStatsMerged": {
+        "message": "去重合併 $COUNT$ 項",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportModeLabel": {
+        "message": "套用方式："
+    },
+    "serverImportModeMerge": {
+        "message": "追加合併"
+    },
+    "serverImportModeOverwrite": {
+        "message": "覆蓋目前清單"
     },
     "serverImportInvalid": {
         "message": "無法識別伺服器設定格式，請檢查連結或位址是否有效"
@@ -1457,19 +1524,31 @@
         "message": "全部細節"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "倒讚並建立本機副本供您再次提交"
+        "message": "標記此片段有誤並建立本機副本供您再次提交"
     },
     "OpenCategoryWikiPage": {
         "message": "打開此類別的百科頁面。"
     },
     "CopyAndDownvote": {
-        "message": "複製並倒讚"
+        "message": "複製並標記有誤"
     },
     "ContinueVoting": {
         "message": "繼續投票"
     },
+    "undoVote": {
+        "message": "撤銷投票"
+    },
+    "voteUndone": {
+        "message": "已撤銷投票"
+    },
     "ChangeCategoryTooltip": {
         "message": "這會立即應用到您所有的片段"
+    },
+    "segmentAccurate": {
+        "message": "準確"
+    },
+    "segmentInaccurate": {
+        "message": "有誤"
     },
     "downvote": {
         "message": "倒讚"

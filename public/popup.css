@@ -16,6 +16,16 @@
 	--sb-cyan: #00aeec;
 	--sb-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 	--sb-color-scheme: dark;
+	--sb-radius-xs: 5px;
+	--sb-radius-input: 10px;
+	--sb-radius-item: 15px;
+	--sb-radius-popover: 17px;
+	--sb-radius-card: 24px;
+	--sb-radius-card-inner: 23px;
+	--sb-radius-card-control: 18px;
+	--sb-radius-capsule: 999px;
+	--sb-corner-normal: superellipse(1.322);
+	--sb-corner-large: superellipse(1.585);
 }
 
 :root[data-theme="light"] {
@@ -40,7 +50,8 @@
 	padding: 8px 12px;
 	border: 1px solid var(--sb-accent);
 	background: var(--sb-accent-soft);
-	border-radius: 10px;
+	border-radius: var(--sb-radius-item);
+	corner-shape: var(--sb-corner-normal);
 	font-size: 12.5px;
 	text-align: left;
 }
@@ -167,7 +178,8 @@ select {
 #sbBetaServerWarning {
 	margin: 10px 12px 4px;
 	padding: 8px 12px;
-	border-radius: 10px;
+	border-radius: var(--sb-radius-item);
+	corner-shape: var(--sb-corner-normal);
 	font-size: 12.5px;
 	font-weight: 600;
 	color: #ffffff;
@@ -182,7 +194,8 @@ select {
 #sbNoServerWarning {
 	margin: 10px 12px 4px;
 	padding: 8px 12px;
-	border-radius: 10px;
+	border-radius: var(--sb-radius-item);
+	corner-shape: var(--sb-corner-normal);
 	font-size: 12.5px;
 	font-weight: 600;
 	color: #f5a623;
@@ -211,17 +224,22 @@ select {
  * Close popup button when displayed in-page (top-right corner)
  */
 .sbCloseButton {
+	display: grid;
+	place-items: center;
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
 	background: transparent;
 	border: 0;
-	padding: 8px;
+	padding: 0;
 	cursor: pointer;
-	position: absolute;
-	top: 6px;
-	right: 6px;
 	opacity: 0.6;
-	z-index: 2;
-	border-radius: 6px;
+	border-radius: var(--sb-radius-input);
+	corner-shape: var(--sb-corner-normal);
 	transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.sbCloseButton:first-child {
+	margin-left: auto;
 }
 .sbCloseButton:hover {
 	opacity: 1;
@@ -245,9 +263,6 @@ select {
 	background-color: var(--sb-surface);
 	border-bottom: 1px solid var(--sb-border);
 }
-#sponsorBlockPopupContainer .sbPopupLogo {
-	padding-right: 38px;
-}
 .sbPopupBrand {
 	display: flex;
 	align-items: center;
@@ -259,13 +274,14 @@ select {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.sbPopupLogo img {
+.sbPopupBrand img {
 	margin: 0;
 	width: 26px;
 	height: 26px;
 	flex-shrink: 0;
 }
 .sbPopupVersion {
+	margin-left: auto;
 	font-size: 11px;
 	font-weight: 500;
 	color: var(--sb-grey-fg-color);
@@ -279,8 +295,9 @@ select {
 
 .sbVideoCard {
 	margin: 10px 12px 8px;
-	padding: 11px 13px;
-	border-radius: 12px;
+	padding: 14px 16px;
+	border-radius: var(--sb-radius-card);
+	corner-shape: var(--sb-corner-normal);
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
 	box-shadow: var(--sb-card-shadow);
@@ -324,7 +341,8 @@ select {
 #refreshSegmentsButton,
 #issueReporterImportExport button {
 	background: transparent;
-	border-radius: 8px;
+	border-radius: var(--sb-radius-input);
+	corner-shape: var(--sb-corner-normal);
 	border: 1px solid transparent;
 	color: var(--sb-main-fg-color);
 	transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -351,7 +369,8 @@ select {
 	margin-top: 8px;
 	width: calc(100% - 24px);
 	padding: 8px 10px;
-	border-radius: 8px;
+	border-radius: var(--sb-radius-input);
+	corner-shape: var(--sb-corner-normal);
 	border: 1px solid var(--sb-border);
 	background: var(--sb-grey-bg-color);
 	color: var(--sb-main-fg-color);
@@ -365,11 +384,11 @@ select {
 
 #importSegmentsMenu button {
 	margin-top: 6px;
-	padding: 6px 14px;
+	padding: 6px 16px;
 	background: var(--sb-accent);
 	color: #ffffff;
 	border: none;
-	border-radius: 8px;
+	border-radius: var(--sb-radius-capsule);
 	font-weight: 500;
 }
 #importSegmentsMenu button:hover {
@@ -391,7 +410,8 @@ select {
  * <details> wrapper around each segment
  */
 .votingButtons {
-	border-radius: 8px;
+	border-radius: var(--sb-radius-item);
+	corner-shape: var(--sb-corner-normal);
 	margin: 5px 0 0;
 	background-color: var(--sb-grey-bg-color);
 	border: 1px solid var(--sb-border);
@@ -473,9 +493,10 @@ select {
  */
 .sbControlsMenu {
 	margin: 8px 12px;
-	padding: 4px;
+	padding: 6px;
 	gap: 0;
-	border-radius: 12px;
+	border-radius: var(--sb-radius-card);
+	corner-shape: var(--sb-corner-normal);
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
 	box-shadow: var(--sb-card-shadow);
@@ -493,7 +514,8 @@ select {
 	user-select: none;
 	cursor: pointer;
 	border: none;
-	border-radius: 8px;
+	border-radius: var(--sb-radius-card-control);
+	corner-shape: var(--sb-corner-normal);
 	flex: 1;
 	padding: 9px 8px;
 	font-size: 12px;
@@ -549,6 +571,51 @@ select {
 .toggleSwitchContainer-switch {
 	margin-bottom: 6px;
 }
+.sbSwitch {
+	position: relative;
+	display: inline-block;
+	box-sizing: border-box;
+	min-width: 44px;
+	width: 44px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: rgba(154, 160, 173, 0.35);
+	cursor: pointer;
+	vertical-align: middle;
+	transition: background-color 0.2s ease;
+}
+.sbSwitch:hover {
+	background: rgba(154, 160, 173, 0.5);
+}
+.sbSwitch.sbSwitchChecked {
+	background: #fb7299;
+}
+.sbSwitch.sbSwitchChecked:hover {
+	background: #ff85a7;
+}
+.sbSwitch:focus-visible {
+	outline: 2px solid var(--sb-accent);
+	outline-offset: 2px;
+}
+.sbSwitchHandle {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 2px 4px rgba(0, 35, 11, 0.2);
+	transition: transform 0.2s cubic-bezier(0.12, 0.4, 0.29, 1.46);
+}
+.sbSwitch.sbSwitchChecked .sbSwitchHandle {
+	transform: translateX(22px);
+}
+#sponsorBlockPopupBody #sbMessageHost {
+	top: 12px;
+}
 
 /*
  * Notice that appears when whitelisting a channel, that recommends
@@ -556,7 +623,8 @@ select {
  */
 #whitelistForceCheck {
 	margin: 6px 12px;
-	border-radius: 10px;
+	border-radius: var(--sb-radius-popover);
+	corner-shape: var(--sb-corner-large);
 	background-color: rgba(245, 166, 35, 0.14);
 	border: 1px solid rgba(245, 166, 35, 0.35);
 	padding: 8px 12px;
@@ -579,8 +647,9 @@ select {
  */
 .portVideoBox {
 	margin: 10px 12px;
-	padding: 12px 14px;
-	border-radius: 12px;
+	padding: 14px 16px;
+	border-radius: var(--sb-radius-card);
+	corner-shape: var(--sb-corner-normal);
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
 	box-shadow: var(--sb-card-shadow);
@@ -598,7 +667,8 @@ select {
 .portVideoInput {
 	padding: 6px 10px;
 	border: 1px solid var(--sb-border);
-	border-radius: 8px;
+	border-radius: var(--sb-radius-input);
+	corner-shape: var(--sb-corner-normal);
 	flex: 1;
 	min-width: 0;
 	text-overflow: ellipsis;
@@ -613,11 +683,11 @@ select {
 }
 
 .portVideoButton {
-	padding: 6px 10px;
+	padding: 6px 14px;
 	transition: background-color 0.15s ease, border-color 0.15s ease;
 	color: var(--sb-main-fg-color);
 	border: 1px solid var(--sb-border);
-	border-radius: 8px;
+	border-radius: var(--sb-radius-capsule);
 	background-color: var(--sb-grey-bg-color);
 	font-size: 12.5px;
 	font-weight: 500;
@@ -632,9 +702,10 @@ select {
  */
 #mainControls {
 	margin: 10px 12px;
-	padding: 12px 14px;
+	padding: 14px 16px;
 	text-align: left;
-	border-radius: 12px;
+	border-radius: var(--sb-radius-card);
+	corner-shape: var(--sb-corner-normal);
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
 	box-shadow: var(--sb-card-shadow);
@@ -654,8 +725,8 @@ select {
 	border: none;
 	font-size: 13.5px;
 	font-weight: 600;
-	padding: 7px 16px;
-	border-radius: 8px;
+	padding: 8px 18px;
+	border-radius: var(--sb-radius-capsule);
 	display: inline-block;
 	color: #ffffff;
 	transition: background-color 0.15s ease, transform 0.08s ease;
@@ -683,19 +754,21 @@ select {
  */
 .sbYourWorkBox {
 	margin: 8px 12px;
-	border-radius: 12px;
+	border-radius: var(--sb-radius-card);
+	corner-shape: var(--sb-corner-normal);
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
 	box-shadow: var(--sb-card-shadow);
 }
 /* Round the header manually: the card itself cannot clip, the contribution hint must escape it. */
 .sbYourWorkBox > .sbHeader {
-	padding: 9px 14px !important;
+	padding: 10px 16px !important;
 	font-size: 12.5px;
 	font-weight: 600;
 	color: var(--sb-grey-fg-color);
 	background: var(--sb-grey-bg-color);
-	border-radius: 11px 11px 0 0;
+	border-radius: var(--sb-radius-card-inner) var(--sb-radius-card-inner) 0 0;
+	corner-shape: var(--sb-corner-normal);
 }
 .sbYourWorkCols {
 	display: flex;
@@ -704,7 +777,7 @@ select {
 }
 
 .sbStatsSentence {
-	padding: 8px 14px;
+	padding: 10px 16px;
 	font-size: 12.5px;
 	text-align: left;
 	line-height: 1.5;
@@ -751,7 +824,7 @@ select {
  * Username
  */
 #usernameElement {
-	padding: 10px 14px;
+	padding: 12px 16px;
 	min-width: 0;
 	flex: 1;
 }
@@ -811,7 +884,8 @@ select {
 #usernameInput {
 	border: 1px solid var(--sb-border);
 	padding: 4px 8px;
-	border-radius: 6px;
+	border-radius: var(--sb-radius-input);
+	corner-shape: var(--sb-corner-normal);
 	width: 100%;
 	min-width: 0;
 	text-overflow: ellipsis;
@@ -830,7 +904,7 @@ select {
 #sponsorTimesContributionsContainer {
 	flex: 0 0 auto;
 	min-width: max-content;
-	padding: 10px 14px;
+	padding: 12px 16px;
 	border-left: 1px solid var(--sb-border);
 }
 
@@ -857,7 +931,8 @@ select {
 	font-size: 12px;
 	font-weight: 500;
 	padding: 2px 4px;
-	border-radius: 4px;
+	border-radius: var(--sb-radius-xs);
+	corner-shape: var(--sb-corner-normal);
 	transition: color 0.15s ease, background-color 0.15s ease;
 }
 .sbFooterLinks a:hover {
@@ -898,10 +973,10 @@ select {
 #showNoticeAgain {
 	background: transparent;
 	border: 1px solid var(--sb-border);
-	border-radius: 8px;
+	border-radius: var(--sb-radius-capsule);
 	color: var(--sb-main-fg-color);
 	margin-bottom: 16px;
-	padding: 6px 12px;
+	padding: 6px 14px;
 }
 
 /* Inline contribution entry: never float across the information card columns. */
@@ -920,7 +995,8 @@ select {
 	width: 22px;
 	height: 22px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: var(--sb-radius-input);
+	corner-shape: var(--sb-corner-normal);
 	background: transparent;
 	color: var(--sb-grey-fg-color);
 	cursor: pointer;
@@ -964,7 +1040,8 @@ select {
 	bottom: calc(100% + 6px);
 	width: max-content;
 	padding: 10px 12px;
-	border-radius: 10px;
+	border-radius: var(--sb-radius-popover);
+	corner-shape: var(--sb-corner-large);
 	border: 1px solid var(--sb-border);
 	background: var(--sb-surface);
 	color: var(--sb-main-fg-color);
@@ -1000,7 +1077,8 @@ select {
 	display: flex;
 	align-items: stretch;
 	margin: 10px 12px 4px;
-	border-radius: 10px;
+	border-radius: var(--sb-radius-item);
+	corner-shape: var(--sb-corner-normal);
 	background: linear-gradient(90deg, var(--sb-accent), #00a1d6);
 	color: #ffffff;
 	overflow: hidden;

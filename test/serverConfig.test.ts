@@ -33,6 +33,10 @@ describe("server address utilities", () => {
         expect(isRetryableReadRequest("GET", endpoint)).toBe(true);
     });
 
+    test("allows retrying the read-only video label batch POST", () => {
+        expect(isRetryableReadRequest("POST", "/api/videoLabels/batch")).toBe(true);
+    });
+
     test.each([
         ["GET", "/api/viewedVideoSponsorTime?UUID=test"],
         ["GET", "/api/voteOnSponsorTime?UUID=test"],

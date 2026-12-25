@@ -1,7 +1,8 @@
 import Config from "../../config";
+import { Category } from "../../types";
 import { logLocalStorageError } from "../../utils/storage";
 import { PersistentTTLCache } from "../apiCache";
-import { FetchResponse, LabelBlock } from "../type/requestType";
+import { FetchResponse } from "../type/requestType";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -63,7 +64,7 @@ export const segmentsCache = new ConfigAwareCacheWrapper(rawSegmentsCache);
  * Video Label Cache
  */
 const VIDEO_LABEL_CACHE_KEY = "video_labels";
-export const rawVideoLabelCache = new PersistentTTLCache<string, LabelBlock>(
+export const rawVideoLabelCache = new PersistentTTLCache<string, Category | null>(
     VIDEO_LABEL_CACHE_KEY,
     HOUR_MS,
     5000,

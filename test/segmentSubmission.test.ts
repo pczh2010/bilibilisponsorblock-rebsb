@@ -134,9 +134,6 @@ describe("segment submission business events", () => {
         jest.doMock("../src/utils/constants", () => ({
             defaultPreviewTime: 2,
         }));
-        jest.doMock("../src/utils/duraionUtils", () => ({
-            durationEquals: jest.fn(() => true),
-        }));
         jest.doMock("../src/utils/formating", () => ({
             getErrorMessage: jest.fn(() => "error"),
             getFormattedTime: jest.fn((time: number) => String(time)),
@@ -503,4 +500,155 @@ describe("segment submission business events", () => {
         }
     });
 
+    test("voteAsync only updates skip stats on success and deduplicates repeated upvotes", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const Config = (await import("../src/config")).default;
+        const { contentState } = await import("../src/content/state");
+        const { ActionType, SponsorSourceType } = await import("../src/types");
+        const { voteAsync } = await import("../src/content/segmentSubmission");
+
+        contentState.sponsorTimes = [
+            {
+                UUID: "seg-stats-1" as SegmentUUID,
+                cid: "1" as never,
+                segment: [0, 60] as [number, number],
+                category: "sponsor" as never,
+                actionType: ActionType.Skip,
+                source: SponsorSourceType.Server,
+            } as unknown as SponsorTime,
+        ];
+
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementationOnce((_msg, cb) =>
+            cb?.({ successType: -1, statusCode: 500, responseText: "fail" })
+        );
+        await voteAsync(1, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(0);
+        expect(Config.config.minutesSaved).toBe(0);
+
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementation((_msg, cb) =>
+            cb?.({ successType: 1, statusCode: 200, responseText: "" })
+        );
+        await voteAsync(1, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(1);
+        expect(Config.config.minutesSaved).toBe(1);
+
+        await voteAsync(1, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(1);
+        expect(Config.config.minutesSaved).toBe(1);
+
+        await voteAsync(0, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(0);
+        expect(Config.config.minutesSaved).toBe(0);
+    });
+
+    test("vote() clears loading text and shows error on HTTP 405 (successType 0)", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { ActionType, SponsorSourceType } = await import("../src/types");
+        const { vote } = await import("../src/content/segmentSubmission");
+
+        contentState.sponsorTimes = [
+            {
+                UUID: "seg-405" as SegmentUUID,
+                cid: "1" as never,
+                segment: [0, 10] as [number, number],
+                category: "sponsor" as never,
+                actionType: ActionType.Skip,
+                source: SponsorSourceType.Server,
+            } as unknown as SponsorTime,
+        ];
+
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementationOnce((_msg, cb) =>
+            cb?.({ successType: 0, statusCode: 405, responseText: "Duplicate vote" })
+        );
+
+        const skipNotice = {
+            addVoteButtonInfo: jest.fn(),
+            setNoticeInfoMessage: jest.fn(),
+            afterVote: jest.fn(),
+            resetVoteButtonInfo: jest.fn(),
+        };
+
+        const result = await vote(1, "seg-405" as SegmentUUID, undefined, skipNotice as never);
+        expect(result).toEqual({ successType: 0, statusCode: 405, responseText: "Duplicate vote" });
+        expect(skipNotice.afterVote).not.toHaveBeenCalled();
+        expect(skipNotice.setNoticeInfoMessage).toHaveBeenLastCalledWith("error");
+        expect(skipNotice.resetVoteButtonInfo).toHaveBeenCalledTimes(1);
+    });
+
+    test("voteAsync(20) undoes a downvote without changing skip stats or manual hides", async () => {
+        jest.doMock("../src/utils", () => jest.requireActual("../src/utils"));
+        jest.doMock("../src/utils/dom", () => ({ findValidElementFromSelector: jest.fn() }));
+        jest.doMock("../src/player/PlayerSurface", () => ({ getPlayerSurface: jest.fn() }));
+        jest.doMock("../src/utils/hash", () => ({
+            getHash: jest.fn(async (val: string) => `hash_${val}`),
+            getVideoIDHash: jest.fn(async (id: string) => `abcd_${id}`),
+            HashedValue: String,
+        }));
+
+        const { createContentApp } = await import("../src/content/app");
+        const { CONTENT_EVENTS } = await import("../src/content/app/events");
+        const Config = (await import("../src/config")).default;
+        Config.config.trackDownvotes = true;
+        Config.config.trackDownvotesInPrivate = false;
+        Config.config.skipCount = 3;
+        Config.config.minutesSaved = 5;
+
+        const app = createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { ActionType, SponsorHideType, SponsorSourceType } = await import("../src/types");
+        const { voteAsync } = await import("../src/content/segmentSubmission");
+
+        const segmentDownvoted = {
+            UUID: "seg-undo-1" as SegmentUUID,
+            cid: "1" as never,
+            segment: [0, 60] as [number, number],
+            category: "sponsor" as never,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.Server,
+            hidden: SponsorHideType.Visible,
+        } as unknown as SponsorTime;
+
+        const segmentManualHidden = {
+            UUID: "seg-manual-2" as SegmentUUID,
+            cid: "1" as never,
+            segment: [70, 90] as [number, number],
+            category: "sponsor" as never,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.Server,
+            hidden: SponsorHideType.Hidden,
+        } as unknown as SponsorTime;
+
+        contentState.sponsorTimes = [segmentDownvoted, segmentManualHidden];
+
+        const events: Array<{ UUID: SegmentUUID; reason: string }> = [];
+        app.bus.on(CONTENT_EVENTS.SEGMENT_UPDATED, (payload) => {
+            events.push({ UUID: payload.UUID, reason: payload.reason });
+        });
+
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementation((_msg, cb) =>
+            cb?.({ successType: 1, statusCode: 200, responseText: "" })
+        );
+
+        await voteAsync(0, "seg-undo-1" as SegmentUUID);
+        expect(segmentDownvoted.hidden).toBe(SponsorHideType.Downvoted);
+        expect(Config.local.downvotedSegments["abcd" as never].segments).toEqual([
+            { uuid: "hash_seg-undo-1", hidden: SponsorHideType.Downvoted },
+        ]);
+
+        await voteAsync(20, "seg-undo-1" as SegmentUUID);
+        expect(segmentDownvoted.hidden).toBe(SponsorHideType.Visible);
+        expect(Config.local.downvotedSegments["abcd" as never]).toBeUndefined();
+        expect(Config.config.skipCount).toBe(3);
+        expect(Config.config.minutesSaved).toBe(5);
+        expect(events).toEqual([
+            { UUID: "seg-undo-1" as SegmentUUID, reason: "voteDown" },
+            { UUID: "seg-undo-1" as SegmentUUID, reason: "voteUndo" },
+        ]);
+
+        await voteAsync(20, "seg-manual-2" as SegmentUUID);
+        expect(segmentManualHidden.hidden).toBe(SponsorHideType.Hidden);
+    });
 });

@@ -1,52 +1,16 @@
 import Config from "../config";
 import { getCategoryRecordKey } from "../config/categoryGroups";
 import { getSegmentsByVideoID } from "../requests/segments";
-import { getVideoLabel } from "../requests/videoLabels";
-import { BVID, NewVideoID } from "../types";
+import { getVideoLabel, getVideoLabels } from "../requests/videoLabels";
+import { LabelBlock } from "../requests/type/requestType";
+import { BVID, Category, NewVideoID } from "../types";
 import { waitFor } from "../utils/";
 import { categoryDisplayName } from "../utils/categoryUtils";
 import { getBvIDFromURL } from "../utils/parseVideoID";
 import { getLabelAnchorSelector, getLinkAttribute, getLinkSelectors } from "./thumbnail-selectors";
 import { HideFullVideoLabels } from "../types";
 
-export async function labelThumbnails(thumbnails: HTMLElement[], containerType: string): Promise<void> {
-    await Promise.all(thumbnails.map((t) => labelThumbnail(t as HTMLElement, containerType)));
-}
-
-const labelingThumbnails = new Set<HTMLElement>();
-const thumbnailsNeedingRerun = new WeakMap<HTMLElement, string>();
-export async function labelThumbnail(thumbnail: HTMLElement, containerType: string): Promise<HTMLElement | null> {
-    if (labelingThumbnails.has(thumbnail)) {
-        thumbnailsNeedingRerun.set(thumbnail, containerType);
-        return null;
-    }
-    labelingThumbnails.add(thumbnail);
-
-    try {
-        return await labelThumbnailProcess(thumbnail, containerType);
-    } finally {
-        labelingThumbnails.delete(thumbnail);
-        const rerunContainerType = thumbnailsNeedingRerun.get(thumbnail);
-        thumbnailsNeedingRerun.delete(thumbnail);
-        if (rerunContainerType && thumbnail.isConnected) {
-            void labelThumbnail(thumbnail, rerunContainerType).catch(() => undefined);
-        }
-    }
-}
-
-export async function labelThumbnailProcess(
-    thumbnail: HTMLElement,
-    containerType: string
-): Promise<HTMLElement | null> {
-    if (
-        !Config.config?.fullVideoSegments ||
-        Config.config?.fullVideoLabelsOnThumbnailsMode === HideFullVideoLabels.Disabled
-    ) {
-        await hideThumbnailLabel(thumbnail);
-        return null;
-    }
-
-    // find all links in the thumbnail, reduce to only one video ID
+async function getThumbnailVideoId(thumbnail: HTMLElement, containerType: string): Promise<BVID | null> {
     const links: HTMLAnchorElement[] = thumbnail.matches(getLinkSelectors(containerType))
         ? [thumbnail as HTMLAnchorElement]
         : [];
@@ -63,19 +27,78 @@ export async function labelThumbnailProcess(
             .map((result) => result.value)
             .filter((id) => !!id)
     );
-    if (videoIDs.size !== 1) {
+    return videoIDs.size === 1 ? ([...videoIDs][0] as BVID) : null;
+}
+
+export async function labelThumbnails(thumbnails: HTMLElement[], containerType: string): Promise<void> {
+    const labelsEnabled =
+        !!Config.config?.fullVideoSegments &&
+        Config.config?.fullVideoLabelsOnThumbnailsMode !== HideFullVideoLabels.Disabled;
+
+    const ids = labelsEnabled
+        ? await Promise.all(thumbnails.map((t) => getThumbnailVideoId(t as HTMLElement, containerType)))
+        : [];
+    const uniqueIds = [...new Set(ids.filter((id): id is BVID => !!id))];
+    const labels = uniqueIds.length > 0 ? await getVideoLabels(uniqueIds) : ({} as LabelBlock);
+    await Promise.all(thumbnails.map((t, i) => labelThumbnail(t as HTMLElement, containerType, labels, ids[i])));
+}
+
+const labelingThumbnails = new Set<HTMLElement>();
+const thumbnailsNeedingRerun = new WeakMap<HTMLElement, string>();
+export async function labelThumbnail(
+    thumbnail: HTMLElement,
+    containerType: string,
+    labels?: LabelBlock,
+    knownBvId?: BVID | null
+): Promise<HTMLElement | null> {
+    if (labelingThumbnails.has(thumbnail)) {
+        thumbnailsNeedingRerun.set(thumbnail, containerType);
+        return null;
+    }
+    labelingThumbnails.add(thumbnail);
+
+    try {
+        return await labelThumbnailProcess(thumbnail, containerType, labels, knownBvId);
+    } finally {
+        labelingThumbnails.delete(thumbnail);
+        const rerunContainerType = thumbnailsNeedingRerun.get(thumbnail);
+        thumbnailsNeedingRerun.delete(thumbnail);
+        if (rerunContainerType && thumbnail.isConnected) {
+            void labelThumbnail(thumbnail, rerunContainerType).catch(() => undefined);
+        }
+    }
+}
+
+export async function labelThumbnailProcess(
+    thumbnail: HTMLElement,
+    containerType: string,
+    labels?: LabelBlock,
+    knownBvId?: BVID | null
+): Promise<HTMLElement | null> {
+    if (
+        !Config.config?.fullVideoSegments ||
+        Config.config?.fullVideoLabelsOnThumbnailsMode === HideFullVideoLabels.Disabled
+    ) {
+        await hideThumbnailLabel(thumbnail);
+        return null;
+    }
+
+    const videoID =
+        knownBvId !== undefined ? knownBvId : await getThumbnailVideoId(thumbnail, containerType);
+    if (!videoID) {
         // none or multiple video IDs found
         await hideThumbnailLabel(thumbnail);
         return null;
     }
-    const [videoID] = videoIDs;
 
     // 获取或创建缩略图标签
     const thumbnailElements = await createOrGetThumbnail(thumbnail, containerType, videoID);
     if (!thumbnailElements) return null;
     const { overlay, text } = thumbnailElements;
 
-    const category = await getVideoLabel(videoID);
+    const category: Category | null = labels
+        ? (labels[videoID] ?? null)
+        : await getVideoLabel(videoID);
     if (!thumbnail.isConnected || thumbnail.getAttribute("data-bsb-bvid") !== videoID) return null;
     if (!category) {
         await hideThumbnailLabel(thumbnail);

@@ -185,7 +185,7 @@
         "message": "片段"
     },
     "upvoteButtonInfo": {
-        "message": "给这个片段点赞"
+        "message": "确认此片段标记准确"
     },
     "reportButtonTitle": {
         "message": "反馈"
@@ -771,13 +771,13 @@
         "message": "尚未配置片段服务器，点击前往设置页导入或填写"
     },
     "serverImportPlaceholder": {
-        "message": "粘贴配置 JSON URL（推荐 https://nkbe.top/bilisponsorblock/servers.v4.json）或直接粘贴地址/JSON"
+        "message": "粘贴配置 JSON / API URL（如 .../api/mirror/nodes）或直接粘贴地址/JSON"
     },
     "serverImportAction": {
         "message": "读取/导入"
     },
     "serverImportFetchRecommended": {
-        "message": "拉取 nkbe.top 推荐节点"
+        "message": "获取推荐节点"
     },
     "serverSpeedtestAction": {
         "message": "节点测速"
@@ -787,6 +787,73 @@
     },
     "serverImportApply": {
         "message": "授权并应用"
+    },
+    "serverNodeAuditedMirror": {
+        "message": "有审镜像"
+    },
+    "serverNodeCommunityMirror": {
+        "message": "社区镜像"
+    },
+    "serverNodeConfigured": {
+        "message": "已配置"
+    },
+    "serverRecommendModalTitle": {
+        "message": "获取推荐节点"
+    },
+    "serverRecommendModalDesc": {
+        "message": "选择数据源按需拉取（需授予对应域名权限），重复地址会自动去重并合并元数据。"
+    },
+    "serverRecommendSourceOfficial": {
+        "message": "官方审查镜像源"
+    },
+    "serverRecommendSourceNkbe": {
+        "message": "NkBe 公众镜像源"
+    },
+    "serverRecommendSourceIdle": {
+        "message": "点击拉取"
+    },
+    "serverRecommendSourceActive": {
+        "message": "已启用 · 点击关闭"
+    },
+    "serverRecommendSourceLoading": {
+        "message": "拉取中..."
+    },
+    "serverRecommendFetchAll": {
+        "message": "全部拉取并自动去重"
+    },
+    "serverRecommendClearAll": {
+        "message": "清空已拉取源"
+    },
+    "serverRecommendEmpty": {
+        "message": "请点击上方数据源开始拉取节点列表。"
+    },
+    "serverRecommendStatsEmpty": {
+        "message": "尚未拉取节点"
+    },
+    "serverRecommendStatsSummary": {
+        "message": "共 $COUNT$ 个节点",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverRecommendStatsMerged": {
+        "message": "去重合并 $COUNT$ 项",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportModeLabel": {
+        "message": "应用方式："
+    },
+    "serverImportModeMerge": {
+        "message": "追加合并"
+    },
+    "serverImportModeOverwrite": {
+        "message": "覆盖当前列表"
     },
     "serverImportInvalid": {
         "message": "无法识别服务器配置格式，请检查链接或地址是否有效"
@@ -1458,19 +1525,31 @@
         "message": "全部细节"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "差评并创建本地副本供您再次提交"
+        "message": "标记此片段有误并创建本地副本供您再次提交"
     },
     "OpenCategoryWikiPage": {
         "message": "打开此类别的百科页面。"
     },
     "CopyAndDownvote": {
-        "message": "复制并差评"
+        "message": "复制并标记有误"
     },
     "ContinueVoting": {
         "message": "继续投票"
     },
+    "undoVote": {
+        "message": "撤销投票"
+    },
+    "voteUndone": {
+        "message": "已撤销投票"
+    },
     "ChangeCategoryTooltip": {
         "message": "这会立即应用到您所有的片段"
+    },
+    "segmentAccurate": {
+        "message": "准确"
+    },
+    "segmentInaccurate": {
+        "message": "有误"
     },
     "downvote": {
         "message": "点踩"

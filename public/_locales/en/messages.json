@@ -185,7 +185,7 @@
         "message": "Segments"
     },
     "upvoteButtonInfo": {
-        "message": "Upvote this segment"
+        "message": "Confirm this segment is accurate"
     },
     "reportButtonTitle": {
         "message": "Report"
@@ -771,13 +771,13 @@
         "message": "No segment server configured yet. Click to go to Settings to import or enter one."
     },
     "serverImportPlaceholder": {
-        "message": "Paste config JSON URL (recommended: https://nkbe.top/bilisponsorblock/servers.v4.json) or paste address/JSON"
+        "message": "Paste config JSON / API URL (e.g. .../api/mirror/nodes) or address/JSON"
     },
     "serverImportAction": {
         "message": "Load / Import"
     },
     "serverImportFetchRecommended": {
-        "message": "Fetch nkbe.top Preset"
+        "message": "Recommended Nodes"
     },
     "serverSpeedtestAction": {
         "message": "Speed Test"
@@ -787,6 +787,73 @@
     },
     "serverImportApply": {
         "message": "Authorize & Apply"
+    },
+    "serverNodeAuditedMirror": {
+        "message": "Audited Mirror"
+    },
+    "serverNodeCommunityMirror": {
+        "message": "Community Mirror"
+    },
+    "serverNodeConfigured": {
+        "message": "Configured"
+    },
+    "serverRecommendModalTitle": {
+        "message": "Recommended Nodes"
+    },
+    "serverRecommendModalDesc": {
+        "message": "Click a source below to fetch nodes on demand (requires host permission). Duplicate URLs are merged automatically."
+    },
+    "serverRecommendSourceOfficial": {
+        "message": "Official Audited Source"
+    },
+    "serverRecommendSourceNkbe": {
+        "message": "NkBe Public Mirror Feed"
+    },
+    "serverRecommendSourceIdle": {
+        "message": "Click to fetch"
+    },
+    "serverRecommendSourceActive": {
+        "message": "Active · Click to turn off"
+    },
+    "serverRecommendSourceLoading": {
+        "message": "Fetching..."
+    },
+    "serverRecommendFetchAll": {
+        "message": "Fetch All & Deduplicate"
+    },
+    "serverRecommendClearAll": {
+        "message": "Clear All Sources"
+    },
+    "serverRecommendEmpty": {
+        "message": "Click a source above to fetch the node list."
+    },
+    "serverRecommendStatsEmpty": {
+        "message": "No nodes fetched yet"
+    },
+    "serverRecommendStatsSummary": {
+        "message": "$COUNT$ nodes",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverRecommendStatsMerged": {
+        "message": "$COUNT$ duplicates merged",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportModeLabel": {
+        "message": "Apply mode:"
+    },
+    "serverImportModeMerge": {
+        "message": "Append & Merge"
+    },
+    "serverImportModeOverwrite": {
+        "message": "Overwrite Current"
     },
     "serverImportInvalid": {
         "message": "Unrecognized server config format. Please check if the link or address is valid."
@@ -1458,19 +1525,31 @@
         "message": "Full Details"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "Downvote and create a local copy for resubmission"
+        "message": "Mark this segment as inaccurate and create a local copy for resubmission"
     },
     "OpenCategoryWikiPage": {
         "message": "Open the wiki page for this category."
     },
     "CopyAndDownvote": {
-        "message": "Copy and Downvote"
+        "message": "Copy and Report"
     },
     "ContinueVoting": {
         "message": "Continue Voting"
     },
+    "undoVote": {
+        "message": "Undo Vote"
+    },
+    "voteUndone": {
+        "message": "Vote undone"
+    },
     "ChangeCategoryTooltip": {
         "message": "This will immediately apply to all of your segments"
+    },
+    "segmentAccurate": {
+        "message": "Accurate"
+    },
+    "segmentInaccurate": {
+        "message": "Inaccurate"
     },
     "downvote": {
         "message": "Downvote"

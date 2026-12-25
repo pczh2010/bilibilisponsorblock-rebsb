@@ -1,4 +1,5 @@
-import { Category, NewVideoID } from "../types";
+import { BVID, Category, NewVideoID } from "../types";
+import { LabelBlock } from "./type/requestType";
 
 /**
  * Content-side thin wrapper: forward to background to leverage persistent caching.
@@ -13,8 +14,21 @@ export async function getVideoLabel(videoID: NewVideoID, refreshCache = false): 
 }
 
 /**
+ * 批量查询整片标签：一次消息最多携带服务端允许的 100 个 bvid，
+ * 由后台合并为一次 POST /api/videoLabels/batch 请求。
+ */
+export async function getVideoLabels(videoIDs: BVID[], refreshCache = false): Promise<LabelBlock> {
+    return await new Promise<LabelBlock>((resolve) => {
+        chrome.runtime.sendMessage(
+            { message: "getVideoLabels", videoIDs, refreshCache },
+            (response: { labels?: LabelBlock }) => resolve(response?.labels ?? {})
+        );
+    });
+}
+
+/**
  * Optional: force clear cache for a specific videoID or all.
- * - When videoID is provided, only its prefix bucket is updated and that video's entry removed
+ * - When videoID is provided, only that video's entry is removed
  * - When omitted, clears the entire cache
  */
 export async function clearVideoLabelCache(videoID?: string): Promise<boolean> {

@@ -1,5 +1,11 @@
 /** @jest-environment node */
-import { isServerConfigUrl, normalizeImportServerUrl, parseServerImportText } from "../src/config/serverImport";
+import {
+    isServerConfigUrl,
+    mergeParsedServerImports,
+    mergeServerNodeMetadata,
+    normalizeImportServerUrl,
+    parseServerImportText,
+} from "../src/config/serverImport";
 
 describe("normalizeImportServerUrl", () => {
     test("normalizes valid http/https origins, host case, default ports, and strips trailing slashes", () => {
@@ -19,12 +25,18 @@ describe("normalizeImportServerUrl", () => {
 });
 
 describe("isServerConfigUrl", () => {
-    test("detects remote .json config URLs", () => {
+    test("detects remote .json config URLs and mirror node API endpoints", () => {
         expect(isServerConfigUrl(" https://nkbe.top/bilisponsorblock/servers.json ")).toBe(
             "https://nkbe.top/bilisponsorblock/servers.json"
         );
         expect(isServerConfigUrl("https://example.com/servers.JSON?v=1")).toBe(
             "https://example.com/servers.JSON?v=1"
+        );
+        expect(isServerConfigUrl("https://bsb.prts.cc/api/mirror/nodes")).toBe(
+            "https://bsb.prts.cc/api/mirror/nodes"
+        );
+        expect(isServerConfigUrl("https://bsb.prts.cc/api/mirror/list/")).toBe(
+            "https://bsb.prts.cc/api/mirror/list/"
         );
     });
 
@@ -208,5 +220,121 @@ describe("parseServerImportText", () => {
         expect(parseServerImportText("{}")).toBeNull();
         expect(parseServerImportText(JSON.stringify({ primary: "https://a.example", mirrors: "bad" }))).toBeNull();
         expect(parseServerImportText("https://a.example invalid-url")).toBeNull();
+    });
+
+    test("parses official /api/mirror/nodes and /api/mirror/list feeds and filters offline entries", () => {
+        const parsedNodes = parseServerImportText(
+            JSON.stringify({
+                nodes: [
+                    { url: "https://primary.example/", type: "primary", name: "主站", online: true, ready: true },
+                    { url: "https://offline.example", type: "mirror", name: "Offline", online: false, ready: true },
+                    { url: "https://unready.example", type: "mirror", name: "Unready", online: true, ready: false },
+                    { url: "https://audited.example", type: "mirror", name: "Audited Mirror", online: true, ready: true },
+                ],
+            })
+        );
+        expect(parsedNodes).toEqual({
+            primary: "https://primary.example",
+            mirrors: ["https://audited.example"],
+            metadata: {
+                "https://primary.example": { role: "primary", audited: true },
+                "https://audited.example": { role: "mirror", audited: true, providerName: "Audited Mirror" },
+            },
+        });
+
+        const parsedList = parseServerImportText(
+            JSON.stringify({
+                mirrors: [
+                    { url: "https://mirror.example", type: "mirror", name: "Mirror Node" },
+                    { url: "https://primary.example", type: "primary", name: "主站" },
+                ],
+            })
+        );
+        expect(parsedList).toEqual({
+            primary: "https://primary.example",
+            mirrors: ["https://mirror.example"],
+            metadata: {
+                "https://primary.example": { role: "primary", audited: true },
+                "https://mirror.example": { role: "mirror", audited: true, providerName: "Mirror Node" },
+            },
+        });
+    });
+
+    test("merges dual-source imports with URL deduplication, field preservation, and audited-first sorting", () => {
+        const official = parseServerImportText(
+            JSON.stringify({
+                nodes: [
+                    { url: "https://primary.example", type: "primary", name: "主站", online: true, ready: true },
+                    { url: "https://shared-audited.example", type: "mirror", name: "Shared Official", online: true, ready: true },
+                    { url: "https://z-audited-only.example", type: "mirror", name: "Z Audited", online: true, ready: true },
+                ],
+            })
+        )!;
+        const community = parseServerImportText(
+            JSON.stringify({
+                schemaVersion: 4,
+                servers: [
+                    {
+                        url: "https://primary.example/",
+                        role: "primary",
+                        region: "SG",
+                        mode: "read-write",
+                        provider: { name: "OfficialOps", url: "https://ops.example" },
+                    },
+                    {
+                        url: "https://shared-audited.example/",
+                        role: "mirror",
+                        region: "Cloudflare",
+                        mode: "upstream-first",
+                        provider: { name: "Shared Community" },
+                    },
+                    {
+                        url: "https://a-community.example",
+                        role: "mirror",
+                        region: "HK",
+                        mode: "upstream-first",
+                        provider: { name: "CommunityOps" },
+                    },
+                ],
+            })
+        )!;
+
+        // Merging official after community must keep community region/mode/provider and keep audited=true
+        const merged = mergeParsedServerImports([community, official]);
+        expect(merged?.duplicatesMerged).toBe(2);
+        expect(merged?.result.primary).toBe("https://primary.example");
+        expect(merged?.result.mirrors).toEqual([
+            "https://shared-audited.example",
+            "https://z-audited-only.example",
+            "https://a-community.example",
+        ]);
+        expect(merged?.result.metadata?.["https://primary.example"]).toEqual({
+            role: "primary",
+            audited: true,
+            region: "SG",
+            mode: "read-write",
+            providerName: "OfficialOps",
+            providerUrl: "https://ops.example",
+        });
+        expect(merged?.result.metadata?.["https://shared-audited.example"]).toEqual({
+            role: "mirror",
+            audited: true,
+            region: "Cloudflare",
+            mode: "upstream-first",
+            providerName: "Shared Community",
+        });
+
+        expect(
+            mergeServerNodeMetadata(
+                { role: "mirror", region: "TW", mode: "upstream-first", providerName: "KeepMe" },
+                { role: "mirror", audited: true }
+            )
+        ).toEqual({
+            role: "mirror",
+            audited: true,
+            region: "TW",
+            mode: "upstream-first",
+            providerName: "KeepMe",
+        });
     });
 });

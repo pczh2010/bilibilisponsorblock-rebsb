@@ -11,6 +11,8 @@
 	<link href="options.css" rel="stylesheet" />
 	<link href="rules.css" rel="stylesheet" />
 
+	<script src="../js/vendor-react.js"></script>
+	<script src="../js/common-pages.js"></script>
 	<script src="../js/options.js"></script>
 </head>
 
@@ -974,7 +976,7 @@
 								placeholder="__MSG_serverImportPlaceholder__"
 								aria-label="__MSG_serverImportPlaceholder__" />
 							<button class="option-button" id="serverImportButton" type="button">__MSG_serverImportAction__</button>
-							<button class="server-node-action" id="serverImportNkbeButton" type="button">__MSG_serverImportFetchRecommended__</button>
+							<button class="server-node-action" id="serverImportRecommendButton" type="button">__MSG_serverImportFetchRecommended__</button>
 							<a class="server-node-action server-speedtest-link" id="serverSpeedtestLink"
 								href="https://nkbe.top/bilisponsorblock/speedtest.html"
 								target="_blank" rel="noopener noreferrer">__MSG_serverSpeedtestAction__</a>
@@ -1192,6 +1194,71 @@
 					<div data-type="react-WhitelistManagerComponent"></div>
 				</div>
 
+			</div>
+		</div>
+	</div>
+
+	<div class="bsb-dialog-backdrop" id="serverRecommendModal" role="dialog" aria-modal="true"
+		aria-labelledby="serverRecommendModalTitle" hidden>
+		<div class="bsb-dialog">
+			<div class="bsb-dialog-header">
+				<div>
+					<h4 class="bsb-dialog-title" id="serverRecommendModalTitle">__MSG_serverRecommendModalTitle__</h4>
+					<p class="bsb-dialog-desc">__MSG_serverRecommendModalDesc__</p>
+				</div>
+				<button class="server-node-action" id="serverRecommendCloseButton" type="button" aria-label="__MSG_close__">✕</button>
+			</div>
+
+			<div class="bsb-dialog-sources">
+				<div class="bsb-source-row">
+					<button class="bsb-source-btn" id="serverRecommendOfficialButton" type="button" aria-pressed="false">
+						<div class="bsb-source-top">
+							<span>__MSG_serverRecommendSourceOfficial__</span>
+							<span class="bsb-source-status" id="serverRecommendOfficialStatus">__MSG_serverRecommendSourceIdle__</span>
+						</div>
+						<span class="bsb-source-url" id="serverRecommendOfficialUrl"></span>
+					</button>
+
+					<button class="bsb-source-btn" id="serverRecommendNkbeButton" type="button" aria-pressed="false">
+						<div class="bsb-source-top">
+							<span>__MSG_serverRecommendSourceNkbe__</span>
+							<span class="bsb-source-status" id="serverRecommendNkbeStatus">__MSG_serverRecommendSourceIdle__</span>
+						</div>
+						<span class="bsb-source-url" id="serverRecommendNkbeUrl"></span>
+					</button>
+				</div>
+
+				<div class="bsb-source-toolbar">
+					<button class="server-node-action" id="serverRecommendAllButton" type="button">__MSG_serverRecommendFetchAll__</button>
+					<span class="server-node-count" id="serverRecommendStats">__MSG_serverRecommendStatsEmpty__</span>
+				</div>
+			</div>
+
+			<div class="bsb-dialog-body">
+				<div class="server-import-preview">
+					<div class="server-import-preview-list" id="serverRecommendPreviewList">
+						<div class="small-description bsb-dialog-empty">__MSG_serverRecommendEmpty__</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="bsb-dialog-footer">
+				<div class="bsb-apply-mode">
+					<span>__MSG_serverImportModeLabel__</span>
+					<label>
+						<input type="radio" name="serverRecommendApplyMode" value="merge" checked />
+						<span>__MSG_serverImportModeMerge__</span>
+					</label>
+					<label>
+						<input type="radio" name="serverRecommendApplyMode" value="overwrite" />
+						<span>__MSG_serverImportModeOverwrite__</span>
+					</label>
+				</div>
+
+				<div class="server-import-preview-actions">
+					<button class="option-button" id="serverRecommendApplyButton" type="button" disabled>__MSG_serverImportApply__</button>
+					<button class="server-node-action" id="serverRecommendCancelButton" type="button">__MSG_cancel__</button>
+				</div>
 			</div>
 		</div>
 	</div>
